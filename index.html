@@ -7,7 +7,7 @@
 <label>일본어 음성<select id="voice"></select></label>
 <div class="row head"><span>단계</span><span>음성 명령</span><span>대기(초)</span><span>1회</span></div>
 <div id="steps"></div>
-<hr>
+<button type="button" id="brief">짧은 명령 적용 · スクショ / 確認 / 写真</button><hr>
 <div class="flex"><label><input type="checkbox" id="forever" checked> 무한 반복</label><label>반복 횟수 <input type="number" id="count" value="100" min="1" max="10000" disabled></label>
 <label><input type="checkbox" id="lock" disabled> 횟수 완료 후 화면 잠금</label></div>
 <aside><output id="status" aria-live="polite">준비 완료</output><span id="progress">무한 반복은 정지 또는 Esc로 종료해.</span></aside>
@@ -16,11 +16,12 @@
 <p>이 탭을 열어 두고 PC 절전 모드를 꺼 둬. 정지를 누르면 이후 명령이 취소돼. 이미 아이폰이 인식한 동작은 끝까지 실행될 수 있어.</p></main>
 <script>
 const $=id=>document.getElementById(id),tts=window.speechSynthesis;
-const names=['캡처','확인','다음 사진'],defaults=['スクリーンショットを撮る','確認ボタン','次の写真'];
+const names=['캡처','확인','다음 사진'],defaults=['スクリーンショットを撮る','確認ボタン','写真'];
 names.forEach((name,i)=>{
  $('steps').insertAdjacentHTML('beforeend','<div class="row" id="row'+i+'"><b>'+name+'</b><input aria-label="'+name+' 명령" id="cmd'+i+'" value="'+defaults[i]+'"><input aria-label="'+name+' 대기 시간" id="delay'+i+'" type="number" min="0.5" max="120" step="0.5" value="'+[1.5,1,12][i]+'"><button id="try'+i+'">시험</button></div>');
  $('try'+i).onclick=()=>start('single',i);
 });
+$('brief').onclick=()=>['スクショ','確認','写真'].forEach((v,i)=>$('cmd'+i).value=v);
 let token=0,busy=false,timer,guard,voices=[],current;
 function refresh(){if(busy)return;const old=$('voice').value;voices=(tts?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));$('voice').replaceChildren(new Option('일본어 자동 선택',''),...voices.map(v=>new Option(v.name,v.voiceURI)));$('voice').value=old}
 refresh();if(tts)tts.onvoiceschanged=refresh;
