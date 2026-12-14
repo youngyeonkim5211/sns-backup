@@ -3,25 +3,26 @@
 *{box-sizing:border-box}body{background:#eff3f8;color:#172e49;font:15px/1.5 "Malgun Gothic",sans-serif;margin:0;padding:4vh 12px}main{max-width:664px;margin:auto;background:white;border-radius:22px;padding:clamp(15px,4vw,32px);box-shadow:0 12px 45px #14284210}small{letter-spacing:2px;color:#127660;font-weight:bold}h1{margin:4px 0 10px;font-size:26px}p{font-size:14px;color:#536880}input,button,select{font:inherit;min-width:0;color:inherit;padding:10px;border:1px solid #d5dfe9;background:white;border-radius:10px}button{font-weight:bold;cursor:pointer;background:#f4f7fb}button:hover{filter:brightness(.95)}button:disabled,input:disabled,select:disabled{opacity:.6;cursor:default}select{width:100%;margin:5px 0 12px}.row{display:grid;grid-template-columns:84px 1fr 86px 60px;gap:7px;align-items:center;margin:8px 0}.head{font-size:13px;color:#51677e}.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.flex button{flex:1}#count{width:94px}input[type=checkbox]{accent-color:#11735e;width:17px;height:17px;vertical-align:middle}#go{background:#116e5b;color:white}#halt{color:#ae2d42;background:#fff3f3}aside{background:#eaf6f2;color:#115d50;border-radius:13px;padding:16px;margin:18px 0}output{display:block;font-weight:bold;font-size:18px;margin-bottom:3px}hr{border:0;border-top:1px solid #e2e8ef;margin:17px 0}p:last-child{margin-bottom:0}@media(max-width:500px){.row{grid-template-columns:58px 1fr 58px 43px;gap:4px;font-size:13px}input,button{padding:9px 4px}.head{font-size:11px}}
 </style>
 <main><small>REPLIVE / PHOTO</small><h1>사진 캡처 반복</h1>
-<p>아이폰에서 첫 사진을 열고 각 명령을 순서대로 시험해 봐. 다음 사진 명령이 끝난 뒤 12초 기다려. 로딩 완료를 감지하지는 않으니 느린 사진으로 먼저 테스트해 봐.</p>
+<p>아이폰에서 첫 사진을 열고 각 명령을 순서대로 시험해 봐. 다음 사진 명령이 끝난 뒤 기본 12초를 기다려. 로딩 완료를 감지하지는 않으니 느린 사진으로 먼저 테스트해 봐.</p>
 <label>일본어 음성<select id="voice"></select></label>
 <div class="row head"><span>단계</span><span>음성 명령</span><span>대기(초)</span><span>1회</span></div>
 <div id="steps"></div>
-<button type="button" id="brief">짧은 명령 적용 · スクショ / 確認 / 写真</button><hr>
+<button type="button" id="fast">다음 사진 대기 10초</button> <button type="button" id="slow">12초로 복원</button><hr>
 <div class="flex"><label><input type="checkbox" id="forever" checked> 무한 반복</label><label>반복 횟수 <input type="number" id="count" value="100" min="1" max="10000" disabled></label>
 <label><input type="checkbox" id="lock" disabled> 횟수 완료 후 화면 잠금</label></div>
 <aside><output id="status" aria-live="polite">준비 완료</output><span id="progress">무한 반복은 정지 또는 Esc로 종료해.</span></aside>
 <div class="flex"><button id="test">3회 테스트</button><button id="go">반복 시작</button><button id="halt">정지 · Esc</button></div>
-<p>테스트도 매번 다음 사진으로 넘어가. 마지막 사진에서 자동으로 멈추지 않아. PC는 아이폰의 실제 저장 여부를 확인할 수 없으니 사진 중복이나 누락이 없는지 확인해 줘.</p>
-<p>이 탭을 열어 두고 PC 절전 모드를 꺼 둬. 정지를 누르면 이후 명령이 취소돼. 이미 아이폰이 인식한 동작은 끝까지 실행될 수 있어.</p></main>
+<p>테스트도 매번 다음 사진으로 넘어가. 마지막 사진에서 자동으로 멈추지 않아. 이 페이지는 아이폰의 실제 저장 여부를 확인할 수 없으니 사진 중복이나 누락이 없는지 확인해 줘.</p>
+<p>이 탭을 열어 두고 재생 기기의 자동 잠금을 꺼 둬. 정지를 누르면 이후 명령이 취소돼. 이미 아이폰이 인식한 동작은 끝까지 실행될 수 있어.</p></main>
 <script>
 const $=id=>document.getElementById(id),tts=window.speechSynthesis;
-const names=['캡처','확인','다음 사진'],defaults=['スクリーンショットを撮る','確認ボタン','写真'];
+const names=['캡처','확인','다음 사진'],defaults=['スクリーンショットを撮る','かくにん','しゃしん'];
 names.forEach((name,i)=>{
  $('steps').insertAdjacentHTML('beforeend','<div class="row" id="row'+i+'"><b>'+name+'</b><input aria-label="'+name+' 명령" id="cmd'+i+'" value="'+defaults[i]+'"><input aria-label="'+name+' 대기 시간" id="delay'+i+'" type="number" min="0.5" max="120" step="0.5" value="'+[1.5,1,12][i]+'"><button id="try'+i+'">시험</button></div>');
  $('try'+i).onclick=()=>start('single',i);
 });
-$('brief').onclick=()=>['スクショ','確認','写真'].forEach((v,i)=>$('cmd'+i).value=v);
+$('fast').onclick=()=>$('delay2').value=10;
+$('slow').onclick=()=>$('delay2').value=12;
 let token=0,busy=false,timer,guard,voices=[],current;
 function refresh(){if(busy)return;const old=$('voice').value;voices=(tts?.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));$('voice').replaceChildren(new Option('일본어 자동 선택',''),...voices.map(v=>new Option(v.name,v.voiceURI)));$('voice').value=old}
 refresh();if(tts)tts.onvoiceschanged=refresh;
@@ -46,7 +47,7 @@ function start(mode,idx=0){
  u.onend=()=>{if(key!==token||current!==u)return;current=null;clearTimeout(guard);done()};tts.speak(u)}catch(e){fail()}}
  function step(){
  if(key!==token)return;
- $('progress').textContent=single?'개별 명령 시험':round+' / '+(n===Infinity?'∞':n)+'회 · PC 음성 재생 기준';
+ $('progress').textContent=single?'개별 명령 시험':round+' / '+(n===Infinity?'∞':n)+'회 · 기기 음성 재생 기준';
  $('status').textContent=names[idx]+' · '+cmds[idx];
  say(cmds[idx],()=>{
  if(single)return stop(names[idx]+' 명령 재생 완료');
